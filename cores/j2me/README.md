@@ -27,6 +27,6 @@ libretro core are not vendored here. The shared API header is the top-level
 
 ## License and notices
 
-MIT, see `LICENSE`. Third-party components are listed in
-`THIRD_PARTY_NOTICES.txt`; the CJK bitmap table notice is in
+Fonetro.J2ME is licensed under MIT, see `LICENSE`. Third-party components are
+listed in `THIRD_PARTY_NOTICES.txt`; the CJK bitmap table notice is in
 `src/hal/shared/fonts/`.

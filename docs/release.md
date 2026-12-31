@@ -13,7 +13,7 @@
 | Dear ImGui | **1.92.8**，源码内置 `third_party/imgui`（MIT） | 随项目源码编译，不依赖外部 imgui，避免 ABI 不一致 |
 | 中文字体 | `assets/fonts/NotoSansSC-VF.ttf`（OFL-1.1） | 随包分发；亦可由 `data/fonts` 或 `--font` 覆盖 |
 
-发布包同时捆绑从源码构建的 **MRP（`mrp_libretro`，GPL-3.0）** 与 **J2ME（`j2me_libretro`，MIT）** core：桌面由 `cmake --install` 从 `cores/mrp`、`cores/j2me` 目标安装到 `cores/`（附 `mrp_libretro.info`、`j2me_libretro.info`、`LICENSE.mrp.txt`、`LICENSE.j2me.txt`）；Android APK 通过同一 CMake 工程由 NDK 编出 `libmrp_libretro.so`、`libj2me_libretro.so` 并打包。MRP 运行时资源 `cfunction.ext` / `gb16.uc2` 放在 `assets/mrp/` 并在启动时自动释放到 `<data>/system/mrp/`。用户仍可向 `cores/` 放入额外的 `*_libretro.dll/.so`（及可选 `.info`）。
+发布包同时捆绑从源码构建的 **Fonetro.MRP（`mrp_libretro`，GPL-3.0）** 与 **Fonetro.J2ME（`j2me_libretro`，MIT）** core：桌面由 `cmake --install` 从 `cores/mrp`、`cores/j2me` 目标安装到 `cores/`（附 `mrp_libretro.info`、`j2me_libretro.info`、`LICENSE.mrp.txt`、`LICENSE.j2me.txt`）；Android APK 通过同一 CMake 工程由 NDK 编出 `libmrp_libretro.so`、`libj2me_libretro.so` 并打包。MRP 运行时资源 `cfunction.ext` / `gb16.uc2` 放在 `assets/mrp/` 并在启动时自动释放到 `<data>/system/mrp/`。用户仍可向 `cores/` 放入额外的 `*_libretro.dll/.so`（及可选 `.info`）。
 
 ## 2. 可复现性约定
 

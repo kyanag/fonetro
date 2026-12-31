@@ -23,5 +23,5 @@ the upstream core is intentionally not duplicated here.
 
 ## License
 
-GPL-3.0, see `LICENSE`. The core is distributed as a separate plugin and does
-not link against the Fonetro host.
+Fonetro.MRP is licensed under GPL-3.0, see `LICENSE`. The core is distributed
+as a separate plugin and does not link against the Fonetro host.

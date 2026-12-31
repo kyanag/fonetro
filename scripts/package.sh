@@ -113,15 +113,15 @@ cat > "$STAGE/THIRD_PARTY_NOTICES.md" <<'EOF'
 - Dear ImGui 1.92.8 (MIT) - third_party/imgui/LICENSE.txt
 - Noto Sans SC / NotoSansSC-VF.ttf (SIL OFL 1.1) - assets/fonts/README.md
 - SDL3 / SDL3_image (zlib license) - https://www.libsdl.org/
-- mrp libretro core (GPL-3.0) - built from cores/mrp, installed to cores/ with LICENSE.mrp.txt
-- j2me libretro core (MIT) - built from cores/j2me, installed to cores/ with LICENSE.j2me.txt
+- Fonetro.MRP libretro core (GPL-3.0) - built from cores/mrp, installed to cores/ with LICENSE.mrp.txt
+- Fonetro.J2ME libretro core (MIT) - built from cores/j2me, installed to cores/ with LICENSE.j2me.txt
 EOF
 
 mkdir -p "$STAGE/cores"
 cat > "$STAGE/cores/README.txt" <<'EOF'
 Drop additional libretro v1 cores here as *_libretro.so (with optional *.info).
 Fonetro discovers cores from this directory at startup (--cores-dir to override).
-Bundled cores (built from source): mrp_libretro.so (GPL-3.0) and j2me_libretro.so (MIT).
+Bundled cores (built from source): Fonetro.MRP (mrp_libretro.so, GPL-3.0) and Fonetro.J2ME (j2me_libretro.so, MIT).
 EOF
 
 # Bundled first-party cores are installed by `cmake --install` from the

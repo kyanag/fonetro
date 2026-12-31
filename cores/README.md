@@ -6,10 +6,10 @@ plugins: the host only discovers `*_libretro.dll/.so` files at runtime and
 never links against core code. Third-party cores can still be dropped into
 `cores/` (desktop) or `build/cores/`.
 
-| Directory | Core id | Library | License |
-|---|---|---|---|
-| `mrp/` | `mrp` | `mrp_libretro.dll` / `libmrp_libretro.so` | GPL-3.0 |
-| `j2me/` | `j2me` | `j2me_libretro.dll` / `libj2me_libretro.so` | MIT |
+| Directory | Project | Core id | Library | License |
+|---|---|---|---|---|
+| `mrp/` | Fonetro.MRP | `mrp` | `mrp_libretro.dll` / `libmrp_libretro.so` | GPL-3.0 |
+| `j2me/` | Fonetro.J2ME | `j2me` | `j2me_libretro.dll` / `libj2me_libretro.so` | MIT |
 
 Both are built when `FONETRO_BUILD_BUNDLED_CORES=ON` (default): on desktop
 they are written to `build/cores/`, on Android they are packaged into the APK

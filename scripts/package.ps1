@@ -195,10 +195,10 @@ $notice = @(
     '- Dear ImGui 1.92.8 (MIT) - third_party/imgui/LICENSE.txt',
     '- Noto Sans SC / NotoSansSC-VF.ttf (SIL OFL 1.1) - assets/fonts/README.md',
     '- SDL3 / SDL3_image (zlib license) - https://www.libsdl.org/',
-    '- mrp libretro core (GPL-3.0) - built from cores/mrp and placed in cores/mrp_libretro.dll with LICENSE.mrp.txt;',
+    '- Fonetro.MRP libretro core (GPL-3.0) - built from cores/mrp and placed in cores/mrp_libretro.dll with LICENSE.mrp.txt;',
     '  runtime assets cfunction.ext/gb16.uc2 come from the MRP reference runtime and are',
     '  seeded to <data>/system/mrp/ on startup.',
-    '- j2me libretro core (MIT) - built from cores/j2me and placed in cores/j2me_libretro.dll with LICENSE.j2me.txt.'
+    '- Fonetro.J2ME libretro core (MIT) - built from cores/j2me and placed in cores/j2me_libretro.dll with LICENSE.j2me.txt.'
 ) -join "`n"
 [System.IO.File]::WriteAllText((Join-Path $stage 'THIRD_PARTY_NOTICES.md'), $notice + "`n", [Text.UTF8Encoding]::new($false))
 
@@ -206,7 +206,7 @@ New-Item -ItemType Directory -Force (Join-Path $stage 'cores') | Out-Null
 $coresNote = @(
     'Drop additional libretro v1 cores here as *_libretro.dll (with optional *.info).',
     'Fonetro discovers cores from this directory at startup (--cores-dir to override).',
-    'Bundled cores (built from source): mrp_libretro.dll (GPL-3.0) and j2me_libretro.dll (MIT).'
+    'Bundled cores (built from source): Fonetro.MRP (mrp_libretro.dll, GPL-3.0) and Fonetro.J2ME (j2me_libretro.dll, MIT).'
 ) -join "`n"
 [System.IO.File]::WriteAllText((Join-Path $stage 'cores/README.txt'), $coresNote + "`n", [Text.UTF8Encoding]::new($false))
 

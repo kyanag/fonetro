@@ -1,7 +1,7 @@
-J2ME third-party notices
+Fonetro.J2ME third-party notices
 ========================
 
-The J2ME core is licensed under the MIT License (see LICENSE).
+The Fonetro.J2ME core is licensed under the MIT License (see LICENSE).
 
 1. libretro API header
 ----------------------
