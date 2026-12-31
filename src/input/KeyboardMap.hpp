@@ -11,7 +11,7 @@ namespace fonetro {
 
 // Physical keyboard -> libretro keyboard keycode.
 // Both arrow keys and WASD map to RETROK_UP/DOWN/LEFT/RIGHT so feature-phone
-// cores that only understand directional keycodes (e.g. embed_mrp) work with
+// cores that only understand directional keycodes (e.g. mrp) work with
 // either layout. UTF-32 text input is delivered separately via TEXT_INPUT.
 unsigned sdl_key_to_retrok(SDL_Keycode key);
 
@@ -27,7 +27,7 @@ uint16_t sdl_modifiers_to_retro(uint32_t mod);
 std::optional<VirtualKey> sdl_key_to_virtual_key(SDL_Keycode key);
 
 // Build a physical-key InputEvent that uses exactly ONE libretro input path.
-// Cores such as embed_mrp consume both SET_KEYBOARD_CALLBACK and
+// Cores such as mrp consume both SET_KEYBOARD_CALLBACK and
 // RETRO_DEVICE_JOYPAD, so setting retro_key and pad_bit on the same event
 // would deliver one physical press twice (e.g. move a menu two rows).
 // With a keyboard-callback core the keyboard path is used; otherwise mapped

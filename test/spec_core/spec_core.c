@@ -2,7 +2,7 @@
  * T3.3 "second core, zero host changes" verification core.
  *
  * This core is intentionally a different libretro v1 profile from dummy and
- * SharpME:
+ * J2ME:
  * - need_fullpath=false / block_extract=false (host must supply content bytes)
  * - core options v2 (SET_CORE_OPTIONS_V2) with runtime GET_VARIABLE_UPDATE
  * - 0RGB1555 video, 176x220 @ 50 Hz, 44100 Hz audio

@@ -25,8 +25,8 @@ void check(bool condition, const std::string &message)
 
 int main(int argc, char **argv)
 {
-   const std::filesystem::path embed_mrp_core =
-       argc > 1 ? argv[1] : std::filesystem::path("F:/projects/embed_mrp/build/libretro/embed_mrp_libretro.dll");
+   const std::filesystem::path mrp_core =
+       argc > 1 ? argv[1] : std::filesystem::path("cores/mrp_libretro.dll");
 
    const std::filesystem::path temp =
        std::filesystem::temp_directory_path() / "fonetro_core_info_test";
@@ -102,15 +102,15 @@ int main(int argc, char **argv)
              with_fallback[1].supported_extensions == "mrp|jar",
          "fallback .info directory supplies metadata when sibling is absent");
 
-   check(core_id_from_library("libembed_mrp_libretro.so") == "embed_mrp",
+   check(core_id_from_library("libmrp_libretro.so") == "mrp",
          "Android lib*_libretro.so id extraction");
-   check(core_id_from_library("sharpme_libretro.dll") == "sharpme",
+   check(core_id_from_library("j2me_libretro.dll") == "j2me",
          "Windows *_libretro.dll id extraction");
 
-   if (std::filesystem::is_regular_file(embed_mrp_core, ec)) {
-      CoreLoader loader(embed_mrp_core);
+   if (std::filesystem::is_regular_file(mrp_core, ec)) {
+      CoreLoader loader(mrp_core);
       std::string error;
-      check(loader.load(error), "load real embed_mrp core: " + error);
+      check(loader.load(error), "load real mrp core: " + error);
       struct retro_system_info info{};
       loader.symbols().get_system_info(&info);
       check(info.valid_extensions != nullptr &&

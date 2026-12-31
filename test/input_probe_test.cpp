@@ -108,7 +108,7 @@ int main(int argc, char **argv)
 {
    const std::filesystem::path probe_core =
        argc > 1 ? argv[1]
-                : std::filesystem::path("F:/projects/Fonetro/build/cores/input_probe_libretro.dll");
+                : std::filesystem::path("cores/input_probe_libretro.dll");
    const auto temp = std::filesystem::temp_directory_path() / "fonetro_input_probe_test";
    std::error_code ec;
    std::filesystem::create_directories(temp, ec);

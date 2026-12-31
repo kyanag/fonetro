@@ -117,12 +117,12 @@ LibraryAction press_key(Rig &rig, LibraryUi &ui, const std::vector<GameEntry> &g
 int main()
 {
    CoreInfo mrp;
-   mrp.id = "embed_mrp";
-   mrp.display_name = "Embed MRP";
+   mrp.id = "mrp";
+   mrp.display_name = "MRP";
    mrp.supported_extensions = "mrp";
    CoreInfo j2me;
-   j2me.id = "sharpme";
-   j2me.display_name = "SharpME";
+   j2me.id = "j2me";
+   j2me.display_name = "J2ME";
    j2me.supported_extensions = "jar|jad";
    CoreInfo bare;
    bare.id = "gbcore";
@@ -138,11 +138,11 @@ int main()
    check(LibraryUi::tab_label_for_core(dotted) == "GBC", "tab label strips dot/space and uppercases");
 
    std::vector<GameEntry> games;
-   games.push_back(make_game("t", "Tetris", "mrp", "embed_mrp"));
-   games.push_back(make_game("s", "Snake", "jar", "sharpme"));
-   games.push_back(make_game("o", "OldPhone", "jad", "sharpme"));
+   games.push_back(make_game("t", "Tetris", "mrp", "mrp"));
+   games.push_back(make_game("s", "Snake", "jar", "j2me"));
+   games.push_back(make_game("o", "OldPhone", "jad", "j2me"));
    games.push_back(make_game("g", "Ghost", "gb", "removed_core"));
-   games.push_back(make_game("d", "Demo2", "mrp", "embed_mrp"));
+   games.push_back(make_game("d", "Demo2", "mrp", "mrp"));
 
    // --- Pure model ----------------------------------------------------------
    LibraryUi ui;
@@ -168,7 +168,7 @@ int main()
          "SETTINGS tab is the last tab");
 
    LibraryUi direct;
-   direct.open({mrp, j2me}, games, "sharpme");
+   direct.open({mrp, j2me}, games, "j2me");
    check(direct.active_tab_label() == "JAR" && !direct.settings_active(),
          "open() honors initial core tab");
 
@@ -288,7 +288,7 @@ int main()
 
       // Slash focuses search; Chinese query filters by real UTF-8 name.
       std::vector<GameEntry> cjk_games = games;
-      cjk_games.push_back(make_game("c", "俄罗斯方块", "mrp", "embed_mrp"));
+      cjk_games.push_back(make_game("c", "俄罗斯方块", "mrp", "mrp"));
       LibraryUi zh;
       zh.open({mrp, j2me}, cjk_games);
       frame(rig, zh, cjk_games);

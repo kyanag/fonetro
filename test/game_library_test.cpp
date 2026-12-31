@@ -1,4 +1,4 @@
-﻿#include "storage/GameLibrary.hpp"
+#include "storage/GameLibrary.hpp"
 
 #include <filesystem>
 #include <fstream>
@@ -47,10 +47,10 @@ int main()
    write_file(games_dir / "readme.txt", "ignore");
 
    CoreInfo mrp;
-   mrp.id = "embed_mrp";
+   mrp.id = "mrp";
    mrp.supported_extensions = "mrp|MRP";
    CoreInfo j2me;
-   j2me.id = "sharpme";
+   j2me.id = "j2me";
    j2me.supported_extensions = "jar|jad";
 
    // --- scan_directory: metadata, matching, filtering, dedupe ----------------
@@ -65,12 +65,12 @@ int main()
       check(entry.added_at > 0, "scanned entry has added_at");
       if (entry.name == "tetris") {
          saw_mrp = true;
-         check(entry.extension == "mrp" && entry.core_id == "embed_mrp",
-               "tetris.mrp matched embed_mrp");
+         check(entry.extension == "mrp" && entry.core_id == "mrp",
+               "tetris.mrp matched mrp");
       } else if (entry.name == "demo") {
          saw_jar = true;
-         check(entry.extension == "jar" && entry.core_id == "sharpme",
-               "demo.jar matched sharpme");
+         check(entry.extension == "jar" && entry.core_id == "j2me",
+               "demo.jar matched j2me");
       } else {
          check(false, "unsupported file should not be indexed: " + entry.name);
       }
@@ -81,8 +81,8 @@ int main()
    write_file(temp / "jad" / "old.jad", "jad-data");
    const auto jad_entries = GameLibrary::scan_directory(temp / "jad", {mrp, j2me});
    check(jad_entries.size() == 1 && jad_entries[0].extension == "jad" &&
-             jad_entries[0].core_id == "sharpme",
-         "jad resolves to the sharpme core");
+             jad_entries[0].core_id == "j2me",
+         "jad resolves to the j2me core");
 
    write_file(temp / "dups" / "a.mrp", "same-bytes");
    write_file(temp / "dups" / "b.mrp", "same-bytes");
@@ -96,7 +96,7 @@ int main()
    check(GameLibrary::import_file(games_dir / "tetris.mrp", {mrp, j2me}, imported, error),
          "import_file succeeds for regular file");
    check(imported.source == GameSource::FileImport && imported.name == "tetris" &&
-             imported.extension == "mrp" && imported.core_id == "embed_mrp" &&
+             imported.extension == "mrp" && imported.core_id == "mrp" &&
              imported.id == GameLibrary::hash_content(games_dir / "tetris.mrp"),
          "imported entry carries source/hash/extension/core");
    check(!GameLibrary::import_file(games_dir / "missing.mrp", {mrp, j2me}, imported, error) &&
@@ -116,16 +116,16 @@ int main()
    cfg.keypad_preset = "compact";
    cfg.keypad_visible = false;
    cfg.keypad_mode = KeypadMode::RetroPad;
-   cfg.core_options["sharpme_fps"] = "50";
-   cfg.core_options["sharpme_dpad"] = "numbers";
-   check(GameLibrary::save_config(temp / "config", "sharpme", hash2, cfg),
+   cfg.core_options["j2me_fps"] = "50";
+   cfg.core_options["j2me_dpad"] = "numbers";
+   check(GameLibrary::save_config(temp / "config", "j2me", hash2, cfg),
          "save_config succeeds");
-   const auto loaded = GameLibrary::load_config(temp / "config", "sharpme", hash2);
+   const auto loaded = GameLibrary::load_config(temp / "config", "j2me", hash2);
    check(loaded.keypad_preset == "compact" && !loaded.keypad_visible &&
              loaded.keypad_mode == KeypadMode::RetroPad,
          "per-game keypad settings roundtrip");
-   check(loaded.core_options.size() == 2 && loaded.core_options.at("sharpme_fps") == "50" &&
-             loaded.core_options.at("sharpme_dpad") == "numbers",
+   check(loaded.core_options.size() == 2 && loaded.core_options.at("j2me_fps") == "50" &&
+             loaded.core_options.at("j2me_dpad") == "numbers",
          "per-game core options roundtrip");
 
    const auto state = GameLibrary::state_path(temp / "saves" / hash2, hash2);
@@ -157,8 +157,8 @@ int main()
          "rescan preserves custom name/icon/last_played/bound core");
    const GameEntry *new_jar = library.find_by_content_hash(
        GameLibrary::hash_content(games_dir / "new.jar"));
-   check(new_jar != nullptr && new_jar->core_id == "sharpme" && new_jar->name == "new",
-         "new jar resolved to sharpme");
+   check(new_jar != nullptr && new_jar->core_id == "j2me" && new_jar->name == "new",
+         "new jar resolved to j2me");
 
    std::filesystem::remove(games_dir / "demo.jar", ec);
    GameLibrary::sync_directory(library, games_source, {mrp, j2me});
@@ -183,7 +183,7 @@ int main()
    special.name = "Quote\" Backslash\\ Newline\n Tab\t 俄罗斯方块 \xF0\x9F\x8E\xAE";
    special.extension = "jar";
    special.path = "C:\\roms\\special \"game\" 中文.jar";
-   special.core_id = "sharpme";
+   special.core_id = "j2me";
    special.icon = "cover/special.png";
    special.source = GameSource::FileImport;
    special.added_at = 111;

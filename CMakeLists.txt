@@ -38,6 +38,15 @@ if(NOT WIN32)
    target_link_libraries(fonetro_host_core PUBLIC ${CMAKE_DL_LIBS})
 endif()
 
+# First-party runtime cores are vendored as independent compilation units
+# (separate libretro plugins). They are built for desktop and Android alike;
+# the host never links against them and only discovers *_libretro libraries.
+option(FONETRO_BUILD_BUNDLED_CORES "Build bundled MRP/J2ME libretro cores from source" ON)
+if(FONETRO_BUILD_BUNDLED_CORES)
+   add_subdirectory(cores/mrp)
+   add_subdirectory(cores/j2me)
+endif()
+
 # Host-side test cores and CTest executables are not part of the Android APK.
 if(NOT ANDROID)
 
@@ -111,11 +120,17 @@ add_test(NAME virtual_keypad
 add_executable(fonetro_core_info_test test/core_info_test.cpp)
 target_link_libraries(fonetro_core_info_test PRIVATE fonetro_host_core)
 
-add_test(NAME core_info_and_discovery
-   COMMAND fonetro_core_info_test
-      "F:/projects/embed_mrp/build/libretro/embed_mrp_libretro.dll"
-   WORKING_DIRECTORY "${CMAKE_BINARY_DIR}"
-)
+if(TARGET mrp_libretro)
+   add_test(NAME core_info_and_discovery
+      COMMAND fonetro_core_info_test "$<TARGET_FILE:mrp_libretro>"
+      WORKING_DIRECTORY "${CMAKE_BINARY_DIR}"
+   )
+else()
+   add_test(NAME core_info_and_discovery
+      COMMAND fonetro_core_info_test
+      WORKING_DIRECTORY "${CMAKE_BINARY_DIR}"
+   )
+endif()
 
 add_executable(fonetro_headless_run test/headless_run.cpp)
 target_link_libraries(fonetro_headless_run PRIVATE fonetro_host_core)
@@ -176,31 +191,32 @@ add_test(NAME background_lifecycle
    WORKING_DIRECTORY "${CMAKE_BINARY_DIR}"
 )
 
-# Optional regression against the real embed_mrp libretro core (when present).
-set(EMBED_MRP_ROOT "F:/projects/embed_mrp" CACHE PATH "Root of the embed_mrp project")
-set(EMBED_MRP_REF "${EMBED_MRP_ROOT}/ref/vmrp_win32/vmrp_win32_20220102")
-if(EXISTS "${EMBED_MRP_ROOT}/build/libretro/embed_mrp_libretro.dll" AND
-   EXISTS "${EMBED_MRP_REF}/mythroad/tetris.mrp" AND
-   EXISTS "${EMBED_MRP_REF}/cfunction.ext")
+# MRP baseline regression. Uses the bundled mrp_libretro core and in-repo
+# runtime assets; only the test content (.mrp) is supplied externally because
+# it is third-party game data and not redistributed in this repository.
+set(FONETRO_MRP_TEST_CONTENT "" CACHE FILEPATH
+   "Path to a .mrp file for the MRP core baseline tests (e.g. tetris.mrp)")
+if(TARGET mrp_libretro AND FONETRO_MRP_TEST_CONTENT AND
+   EXISTS "${FONETRO_MRP_TEST_CONTENT}")
    set(MRP_SYSTEM_DIR "${CMAKE_BINARY_DIR}/mrp_system")
-   file(MAKE_DIRECTORY "${MRP_SYSTEM_DIR}/embed_mrp/mythroad/system")
-   file(COPY "${EMBED_MRP_REF}/cfunction.ext"
-        DESTINATION "${MRP_SYSTEM_DIR}/embed_mrp")
-   file(COPY "${EMBED_MRP_REF}/mythroad/system/gb16.uc2"
-        DESTINATION "${MRP_SYSTEM_DIR}/embed_mrp/mythroad/system")
-   add_test(NAME embed_mrp_tetris_baseline
+   file(MAKE_DIRECTORY "${MRP_SYSTEM_DIR}/mrp/mythroad/system")
+   file(COPY "${CMAKE_CURRENT_SOURCE_DIR}/assets/mrp/cfunction.ext"
+        DESTINATION "${MRP_SYSTEM_DIR}/mrp")
+   file(COPY "${CMAKE_CURRENT_SOURCE_DIR}/assets/mrp/mythroad/system/gb16.uc2"
+        DESTINATION "${MRP_SYSTEM_DIR}/mrp/mythroad/system")
+   add_test(NAME mrp_tetris_baseline
       COMMAND fonetro_headless_run
-         --core "${EMBED_MRP_ROOT}/build/libretro/embed_mrp_libretro.dll"
-         --content "${EMBED_MRP_REF}/mythroad/tetris.mrp"
+         --core "$<TARGET_FILE:mrp_libretro>"
+         --content "${FONETRO_MRP_TEST_CONTENT}"
          --system "${MRP_SYSTEM_DIR}"
          --save "${CMAKE_BINARY_DIR}/mrp_save_baseline"
          --frames 100 --expect-hash 72658317
       WORKING_DIRECTORY "${CMAKE_BINARY_DIR}"
    )
-   add_test(NAME embed_mrp_keyboard_baseline
+   add_test(NAME mrp_keyboard_baseline
       COMMAND fonetro_headless_run
-         --core "${EMBED_MRP_ROOT}/build/libretro/embed_mrp_libretro.dll"
-         --content "${EMBED_MRP_REF}/mythroad/tetris.mrp"
+         --core "$<TARGET_FILE:mrp_libretro>"
+         --content "${FONETRO_MRP_TEST_CONTENT}"
          --system "${MRP_SYSTEM_DIR}"
          --save "${CMAKE_BINARY_DIR}/mrp_save_keyboard"
          --frames 100 --keys "15:1:13,17:0:13,30:1:13,32:0:13"
@@ -209,16 +225,16 @@ if(EXISTS "${EMBED_MRP_ROOT}/build/libretro/embed_mrp_libretro.dll" AND
    )
 endif()
 
-# Optional regression against the real SharpME libretro core (T1.4, when present).
-set(SHARP_ME_ROOT "${CMAKE_CURRENT_SOURCE_DIR}/../Sharpme" CACHE PATH "Root of the SharpMe project")
-set(SHARP_ME_CORE
-   "${SHARP_ME_ROOT}/out/libretro-build-release/src/shell/libretro/sharpme_libretro.dll")
-set(SHARP_ME_TEST_JAR "${SHARP_ME_ROOT}/out/libretro-test.jar")
-if(EXISTS "${SHARP_ME_CORE}" AND EXISTS "${SHARP_ME_TEST_JAR}")
-   add_executable(fonetro_sharpme_test test/sharpme_test.cpp)
-   target_link_libraries(fonetro_sharpme_test PRIVATE fonetro_host_core)
-   add_test(NAME sharpme_core_integration
-      COMMAND fonetro_sharpme_test "${SHARP_ME_CORE}" "${SHARP_ME_TEST_JAR}"
+# J2ME core integration regression. Uses the bundled j2me_libretro core; the
+# test .jar is supplied externally (third-party game data).
+set(FONETRO_J2ME_TEST_JAR "" CACHE FILEPATH
+   "Path to a .jar file for the J2ME core integration test")
+if(TARGET j2me_libretro AND FONETRO_J2ME_TEST_JAR AND
+   EXISTS "${FONETRO_J2ME_TEST_JAR}")
+   add_executable(fonetro_j2me_test test/j2me_test.cpp)
+   target_link_libraries(fonetro_j2me_test PRIVATE fonetro_host_core)
+   add_test(NAME j2me_core_integration
+      COMMAND fonetro_j2me_test "$<TARGET_FILE:j2me_libretro>" "${FONETRO_J2ME_TEST_JAR}"
       WORKING_DIRECTORY "${CMAKE_BINARY_DIR}"
    )
 endif()
@@ -347,6 +363,19 @@ if(NOT ANDROID)
    include(GNUInstallDirs)
    if(TARGET fonetro)
       install(TARGETS fonetro RUNTIME DESTINATION .)
+   endif()
+   if(FONETRO_BUILD_BUNDLED_CORES)
+      install(TARGETS mrp_libretro j2me_libretro
+              RUNTIME DESTINATION cores
+              LIBRARY DESTINATION cores)
+      install(FILES
+          "${CMAKE_CURRENT_SOURCE_DIR}/cores/mrp/mrp_libretro.info"
+          "${CMAKE_CURRENT_SOURCE_DIR}/cores/j2me/src/shell/libretro/j2me_libretro.info"
+          DESTINATION cores)
+      install(FILES "${CMAKE_CURRENT_SOURCE_DIR}/cores/mrp/LICENSE"
+              DESTINATION cores RENAME LICENSE.mrp.txt)
+      install(FILES "${CMAKE_CURRENT_SOURCE_DIR}/cores/j2me/LICENSE"
+              DESTINATION cores RENAME LICENSE.j2me.txt)
    endif()
    install(DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/assets/"
            DESTINATION assets)

@@ -95,7 +95,7 @@ int main(int argc, char **argv)
             "core id derived from library name: " + discovered.front().id);
    }
 
-   // Core package = library + its own .info (like SharpME/embed_mrp). Both are
+   // Core package = library + its own .info (like J2ME/mrp). Both are
    // part of the core, so the host needs no changes to describe it.
    {
       std::ofstream info(cores_dir / "spec_libretro.info");

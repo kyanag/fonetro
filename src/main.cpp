@@ -646,8 +646,8 @@ bool copy_bundled_file(const std::string &source, const std::filesystem::path &d
 void seed_bundled_system_assets(const std::filesystem::path &data_dir)
 {
    const char *const kAssets[] = {
-       "embed_mrp/cfunction.ext",
-       "embed_mrp/mythroad/system/gb16.uc2",
+       "mrp/cfunction.ext",
+       "mrp/mythroad/system/gb16.uc2",
    };
    std::vector<std::filesystem::path> roots;
 #ifdef __ANDROID__
@@ -707,7 +707,7 @@ int main(int argc, char **argv)
    bool perf_log = false;
    int auto_frames = 0;
    int game_scale = kAutoGameScale;
-   // embed_mrp emits INFO/WARN lines for every syscall; default to ERROR so the
+   // mrp emits INFO/WARN lines for every syscall; default to ERROR so the
    // console (and UI-thread log drain) is quiet unless something is wrong.
    int core_log_min = 3; // retro_log_level: 0 debug, 1 info, 2 warn, 3 error
    std::string font_arg;
@@ -936,15 +936,15 @@ int main(int argc, char **argv)
          to_libretro_path(data_dir / "assets" / core_id),
       };
       // Core options are applied before retro_load_game(): legacy SET_VARIABLES
-      // cores (SharpME) read them only during load, and runtime-updatable cores
+      // cores (J2ME) read them only during load, and runtime-updatable cores
       // still observe changes via GET_VARIABLE_UPDATE.
       cfg.core_options = active_config.core_options;
       if (!core.load_and_wait(cfg, g_started, error)) {
          return false;
       }
       session_active = true;
-      // A polling-only core (no SET_KEYBOARD_CALLBACK, e.g. SharpME with its
-      // default sharpme_keyboard=disabled) ignores RETRO_DEVICE_KEYBOARD, so a
+      // A polling-only core (no SET_KEYBOARD_CALLBACK, e.g. J2ME with its
+      // default j2me_keyboard=disabled) ignores RETRO_DEVICE_KEYBOARD, so a
       // fresh game defaults the virtual keypad to RetroPad buttons.
       if (!has_saved_config && !env.has_keyboard_callback()) {
          active_config.keypad_mode = KeypadMode::RetroPad;
@@ -1059,7 +1059,7 @@ int main(int argc, char **argv)
             // without racing the core-thread command queue.
             env.set_option(def.key, next_value);
             if (env.options_need_reload()) {
-               // SharpME-style legacy options are read only in retro_load_game.
+               // J2ME-style legacy options are read only in retro_load_game.
                std::string err;
                if (launch_session(active_core_path, active_content_path,
                                   active_core_id, err)) {
@@ -1218,7 +1218,7 @@ int main(int argc, char **argv)
          if (!sram_flushed) {
             write_host_log("[lifecycle] SAVE_RAM flush timed out");
          }
-         // Core-managed saves (GET_SAVE_DIRECTORY, e.g. SharpME RMS files) are
+         // Core-managed saves (GET_SAVE_DIRECTORY, e.g. J2ME RMS files) are
          // written and closed by the core itself; flush those files to durable
          // storage so they survive the process being killed.
          core_saves_durable = sync_directory_durable(active_save_dir);

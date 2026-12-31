@@ -1,9 +1,9 @@
 # Fonetro 任务拆分
 
 > 依据：`docs/architecture.md`，以 **libretro API v1** 接口和协议为唯一验收标准。
-> 状态：T0.1–T0.8、T1.1–T1.4、T2.2、T2.3、T2.4、T3.1–T3.3、T4.1（桌面部分）、T4.2（桌面部分）、T5.1（游戏库数据模型与 JSON 持久化）、T5.2（游戏库 UI 壳层）、T5.3（中文字体 + 图标/封面资源）、T5.4（UI 迁移到 Dear ImGui，移除自绘 UI）已完成，Windows 19/19 CTest 全绿；Android SDK/NDK 已就位，T2.1 宿主 `libfonetro.so` 已在真机（Xiaomi 24129PN74C / Android 17 / arm64-v8a）跑通启动、中文渲染、测试 core 与真实 MRP core 加载，T2.2 SAF 导入完成 JVM 单测 3/3 与真机 SAF 选文件闭环，T2.4 后台生命周期/不追帧/240×320 整数缩放 60 fps/AAudio 低延迟已真机验证；T4.1/T4.2 的 Android 部分待续。每完成一个任务即更新「状态」列。
+> 状态：T0.1–T0.8、T1.1–T1.4、T2.2、T2.3、T2.4、T3.1–T3.3、T4.1（桌面部分）、T4.2（桌面部分）、T5.1（游戏库数据模型与 JSON 持久化）、T5.2（游戏库 UI 壳层）、T5.3（中文字体 + 图标/封面资源）、T5.4（UI 迁移到 Dear ImGui，移除自绘 UI）已完成，Windows 19/19 CTest 全绿（MRP/J2ME core 源码已内置为独立编译单元，默认测试 16/16，提供外部测试 content 后 19/19）；Android SDK/NDK 已就位，T2.1 宿主 `libfonetro.so` 已在真机（Xiaomi 24129PN74C / Android 17 / arm64-v8a）跑通启动、中文渲染、测试 core 与真实 MRP core 加载，T2.2 SAF 导入完成 JVM 单测 3/3 与真机 SAF 选文件闭环，T2.4 后台生命周期/不追帧/240×320 整数缩放 60 fps/AAudio 低延迟已真机验证；T4.1/T4.2 的 Android 部分待续。每完成一个任务即更新「状态」列。
 > 暂停语义：暂停 = 不调用 `retro_run()`，且暂停期间的按键直接丢弃、不进输入队列，进入暂停时清空队列并向 core 释放已按住的键，恢复后不会补播历史输入（`test/pause_input_test.cpp` 回归）。
-> 输入层边界：SDL 键码 → libretro 键码/RetroPad 映射、虚拟键盘、输入日志全在 host（`src/input/`）；core（如 `embed_mrp`）只接收标准 libretro 输入，不做任何改动。方向键与 WASD 在 host 统一映射为 `RETROK_UP/DOWN/LEFT/RIGHT` 及对应 RetroPad 方向位。物理按键与虚拟按键一样走**单路径互斥**：core 注册了 `SET_KEYBOARD_CALLBACK` 时只发键盘事件，否则有 RetroPad 映射的键只发 RetroPad、无映射的键（数字等）走键盘轮询，避免同时消费两条路径的 core 把一次按键算两次（`test/physical_input_test.cpp`）。
+> 输入层边界：SDL 键码 → libretro 键码/RetroPad 映射、虚拟键盘、输入日志全在 host（`src/input/`）；core（如 `mrp`）只接收标准 libretro 输入，不做任何改动。方向键与 WASD 在 host 统一映射为 `RETROK_UP/DOWN/LEFT/RIGHT` 及对应 RetroPad 方向位。物理按键与虚拟按键一样走**单路径互斥**：core 注册了 `SET_KEYBOARD_CALLBACK` 时只发键盘事件，否则有 RetroPad 映射的键只发 RetroPad、无映射的键（数字等）走键盘轮询，避免同时消费两条路径的 core 把一次按键算两次（`test/physical_input_test.cpp`）。
 > 通用输入探针：`test/input_probe_core/input_probe_core.c`（`input_probe_libretro`）不含游戏逻辑，记录 host 发来的全部 T9/普通键盘键码、UTF-32 字符、修饰键、RetroPad 与指针；core 视频输出用内置 5×7 点阵字体在画面上实时显示「DN/UP 动作 + 键名(键码) + U+字符 + M修饰键 + 路径」，绿色为 down、橙色为 up，最近 14 条按新到旧排列，另有 DN/UP 计数；默认 `input_probe_frames=0`（不自动退出，关窗即止）；交互运行 `.\run.ps1 -InputProbe`（core 日志在 stderr，host `[input]` 在 stdout），自动回归 `ctest -R generic_input_probe`（测试通过 option 指定帧数）。
 > 输入延迟与触感：core 线程用共享 wake 条件变量在帧间即时唤醒 `drain_input()`（避免 Windows CV ~15ms 定时粒度），按到达顺序**原样转发** `SET_KEYBOARD_CALLBACK` 事件并维护 `input_state()` 状态快照，不改写按键时序；SDL 前端关闭 renderer vsync、用 `SDL_WaitEventTimeout(2ms)` 取事件；焦点丢失/非左键抬起时释放虚拟键，防止卡键；物理 `W/A/S/D` 映射为 `RETROK_UP/LEFT/DOWN/RIGHT` + RetroPad 方向键。
 > 窗口定位：`SDL_GetDisplayUsableBounds` 取工作区（排除上方任务栏等），窗口按 2× 游戏区 + 额外外壳尺寸居中于工作区内；`SDL_EVENT_WINDOW_RESIZED` 时重新钳制。
@@ -23,10 +23,10 @@
 | **T0.7** | 专用 core 线程与有界队列 | T0.6 | UI 线程与 core 线程解耦；帧/音频/命令队列有界；无数据竞争；SHUTDOWN 不在 env 回调内销毁 | 完成 |
 | **T0.8** | host 契约缺口收口 | T0.7 | 键盘回调 UTF-32 字符与修饰键、`RETRO_DEVICE_POINTER`、per-core/per-content 目录与 UTF-8 路径、暂停清音频、`aspect_ratio` 布局、`SET_VARIABLE(NULL)`、CoreThread 析构清回调 | 完成 |
 | **T1.1** | `.info` 解析与 core 发现 | T0.8 | 解析 `display_name`/`supported_extensions`；无 `.info` 时以 `retro_get_system_info` 为准；core options 不读 `.info` | 完成 |
-| **T1.2** | embed_mrp 接入适配 | T0.8 | `need_fullpath=true`、`block_extract=true`；`RGB565`；`SET_KEYBOARD_CALLBACK` + RetroPad + Pointer；`<system>/embed_mrp/` 运行时资源；无音频/SRAM/即时存档 | 完成 |
-| **T1.3** | embed_mrp 存档与回归 | T1.2 | 无头 host 跑 `tetris.mrp` 100 帧，帧 hash 对齐 `72658317`；按键注入后对齐 `EAF1CFE8`；验证每游戏 runtime 目录 | 完成 |
-| **T1.4** | SharpME 接入 | T1.1 | `need_fullpath=true`、`block_extract=true`；`XRGB8888`；旧版 `SET_VARIABLES`；选项变更重载会话；双层 `rms/` 目录 | 完成 |
-| **T2.1** | Android Gradle + NDK 打包 | M1 | `libfonetro.so` 与 `lib<id>_libretro.so` 进 `jniLibs/arm64-v8a/`；遵守 W^X | 部分（宿主 APK 真机启动/中文渲染/测试 core 与真实 MRP core 加载验证通过；SharpME 打包待续） |
+| **T1.2** | mrp 接入适配 | T0.8 | `need_fullpath=true`、`block_extract=true`；`RGB565`；`SET_KEYBOARD_CALLBACK` + RetroPad + Pointer；`<system>/mrp/` 运行时资源；无音频/SRAM/即时存档 | 完成 |
+| **T1.3** | mrp 存档与回归 | T1.2 | 无头 host 跑 `tetris.mrp` 100 帧，帧 hash 对齐 `72658317`；按键注入后对齐 `EAF1CFE8`；验证每游戏 runtime 目录 | 完成 |
+| **T1.4** | J2ME 接入 | T1.1 | `need_fullpath=true`、`block_extract=true`；`XRGB8888`；旧版 `SET_VARIABLES`；选项变更重载会话；双层 `rms/` 目录 | 完成 |
+| **T2.1** | Android Gradle + NDK 打包 | M1 | `libfonetro.so` 与 `lib<id>_libretro.so` 进 `jniLibs/arm64-v8a/`；遵守 W^X | 部分（宿主 APK 真机启动/中文渲染/测试 core 与真实 MRP core 加载验证通过；J2ME 打包待续） |
 | **T2.2** | Kotlin SAF 桥接与私有目录导入 | T2.1 | SAF 选择流复制到 `files/imported/<hash>/<name>`；传真实路径给 `retro_load_game` | 完成（JVM 单测 3/3 + 真机 SAF 导入闭环） |
 | **T2.3** | 虚拟功能机键盘 | M1 | 预设/自定义布局；映射 RetroPad 或 `RETRO_DEVICE_KEYBOARD`，并支持 `SET_KEYBOARD_CALLBACK`；不重复注入 | 完成 |
 | **T2.4** | 后台生命周期与性能 | T2.3 | 后台停帧/清音频/双存档落盘；前台不追帧；240×320 整数缩放 60 fps；AAudio 低延迟 | 完成（跨平台实现 + Windows 回归 + Android 真机验证） |
@@ -43,7 +43,7 @@
 ## M0 子任务说明（当前开工范围）
 
 ### T0.1 工程骨架与 libretro.h
-- 根目录 `CMakeLists.txt`（C++20 / C11、CTest），`include/libretro.h` 复制自 SharpME 的 API v1 头文件。
+- 根目录 `CMakeLists.txt`（C++20 / C11、CTest），`include/libretro.h` 复制自 J2ME 的 API v1 头文件。
 - 目录按 `docs/architecture.md §2.2`：`src/core/`、`src/host/`、`test/dummy_core/`、`test/`。
 
 ### T0.2 CoreLoader 与标准生命周期
@@ -86,7 +86,7 @@
 - `src/ui/OverlayMenu.hpp/.cpp`：游戏内菜单改为居中 ImGui 窗口，`Selectable` 行 + 鼠标悬停/点击，Up/Down/W/S 移动、Enter/Space 激活（行禁用 ImGui 导航避免双触发），`render()` 返回被激活行 id，由 main 的 `apply_menu_action()` 派发（存档/读档/SRAM/core option/返回库/退出等原逻辑不变）；F5 仍由 main 直接恢复游戏。
 - `src/ui/KeypadUi.hpp/.cpp`：虚拟功能机键盘改为 ImGui 透明窗口内的 `InvisibleButton` 命中目标（按下/抬起由 `IsItemActivated`/`IsItemDeactivated` 产生 press/release 边沿），绘制仍走 `ImDrawList`；暂停或菜单打开时键盘只绘制不注入（`interactive=false`）。main 仅在指针落在键盘区域外时把点击交给 core 的 `RETRO_DEVICE_POINTER`，保持单路径互斥。
 - `src/ui/Utf8.hpp/.cpp`：从原 `TextRenderer` 抽出的 UTF-8 工具；删除 `TextRenderer.hpp/.cpp` 与所有自绘按钮/命中测试（`handle_key`/`handle_text`/`handle_pointer`/`draw_keypad` 等）。
-- `src/main.cpp`：接入 `UiLayer`；所有 SDL 事件先 `ui_layer.process_event()` 再走宿主逻辑；库模式下 ImGui 接管键盘/文本/鼠标；不再无条件 `SDL_StartTextInput`（由 ImGui 在文本输入激活时驱动 IME，利于 Android 软键盘）。**事件驱动节电**：库界面空闲时 `SDL_WaitEventTimeout` 最长休眠 500ms 且不调用 `begin_frame/end_frame`；仅搜索框聚焦时按 ~100ms 节拍重绘以推进光标闪烁；仅在有事件/脏标记/游戏新帧时渲染。游戏内仍保留 2ms 事件等待保证输入跟手。退出前依次 `cover_cache.release()`、`ui_layer.shutdown()` 再销毁 SDL renderer。新增 `--core-log <debug|info|warn|error|off>`（默认 `error`）：在 `env.set_log_sink` 入口按 `retro_log_level` 过滤，避免 embed_mrp 每次系统调用的 INFO/WARN 日志刷屏拖慢 UI 线程；游戏内 `Esc` 呼出/关闭游戏菜单（同 `F6`/`F5`）且不透传给 core。
+- `src/main.cpp`：接入 `UiLayer`；所有 SDL 事件先 `ui_layer.process_event()` 再走宿主逻辑；库模式下 ImGui 接管键盘/文本/鼠标；不再无条件 `SDL_StartTextInput`（由 ImGui 在文本输入激活时驱动 IME，利于 Android 软键盘）。**事件驱动节电**：库界面空闲时 `SDL_WaitEventTimeout` 最长休眠 500ms 且不调用 `begin_frame/end_frame`；仅搜索框聚焦时按 ~100ms 节拍重绘以推进光标闪烁；仅在有事件/脏标记/游戏新帧时渲染。游戏内仍保留 2ms 事件等待保证输入跟手。退出前依次 `cover_cache.release()`、`ui_layer.shutdown()` 再销毁 SDL renderer。新增 `--core-log <debug|info|warn|error|off>`（默认 `error`）：在 `env.set_log_sink` 入口按 `retro_log_level` 过滤，避免 mrp 每次系统调用的 INFO/WARN 日志刷屏拖慢 UI 线程；游戏内 `Esc` 呼出/关闭游戏菜单（同 `F6`/`F5`）且不透传给 core。
 - `CMakeLists.txt`：`FONETRO_UI_SOURCES = Utf8/UiLayer/CoverAssets/KeypadUi`；新增 `fonetro_imgui` 静态库目标；保留可选 `SDL3_image`（`FONETRO_HAVE_SDL3_IMAGE`）加载 PNG/JPG 等封面，未找到时仅 BMP；两个 SDL UI 测试目标补链接 `fonetro_imgui` 与 `OverlayMenu.cpp`。
 - `test/library_ui_test.cpp`：重写为「纯模型断言 + 无头 ImGui 交互」：真实鼠标点击 Tab/瓦片/ADD GAME/搜索框/设置行，键盘输入过滤与 Enter 启动，中文搜索与按码点 Backspace，斜杠聚焦，Esc 清空/离开，F5 退出，空库 ADD GAME；新增 `OverlayMenu` 键盘选择/激活与 `KeypadUi` 按下/抬起/非交互态回归。
 - `test/font_asset_test.cpp`：改用 `UiLayer` 无头模式 + 软件渲染器；覆盖 UTF-8 工具、字体候选顺序（显式/坏路径回退/用户目录优先）、ImGui 测量中文宽度与 `ellipsize`、软件渲染截图统计（库界面中文瓦片名称真实像素）、封面解析/缓存（BMP + PNG）与渲染加载。
@@ -106,8 +106,8 @@
 - 构建依赖说明：Windows vcpkg 需 `sdl3 sdl3-ttf "sdl3-image[png]"`（本机已将 sdl3-image 以 `[png]` 特性重装，PNG 封面可用；未启用 PNG 时仅 BMP 可用）。
 
 ### T5.2 游戏库 UI 壳层（已完成）
-- 顶部 Tab **不硬编码 MRP/JAR**：每个已发现 core 生成一个 Tab，标签取该 core `supported_extensions` 第一个扩展名大写（embed_mrp→`MRP`、sharpme `jar|jad`→`JAR`，未声明扩展时回退 `display_name`/id）；未安装 core 的遗留条目归入自动出现的 `OTHER` Tab，最后固定一个 `SETTINGS` Tab。安装新 core 即自动多出对应内容 Tab。
-- 扫描/导入过滤与 core 解耦：`GameLibrary::scan_directory()` 只索引 `resolve_core_id()` 命中的文件（受已发现 core 的扩展名驱动，当前即 `.mrp`/`.jar`/`.jad`），`import_file()` 对无 core 支持的扩展返回错误；`.jad` 与 `.jar` 同属 `sharpme` Tab。
+- 顶部 Tab **不硬编码 MRP/JAR**：每个已发现 core 生成一个 Tab，标签取该 core `supported_extensions` 第一个扩展名大写（mrp→`MRP`、j2me `jar|jad`→`JAR`，未声明扩展时回退 `display_name`/id）；未安装 core 的遗留条目归入自动出现的 `OTHER` Tab，最后固定一个 `SETTINGS` Tab。安装新 core 即自动多出对应内容 Tab。
+- 扫描/导入过滤与 core 解耦：`GameLibrary::scan_directory()` 只索引 `resolve_core_id()` 命中的文件（受已发现 core 的扩展名驱动，当前即 `.mrp`/`.jar`/`.jad`），`import_file()` 对无 core 支持的扩展返回错误；`.jad` 与 `.jar` 同属 `j2me` Tab。
 - `src/ui/LibraryUi.hpp/.cpp`：SDL3 字符字体（`SDL_RenderDebugText` + 渲染缩放）自绘壳层——Tab 栏、分页图标网格（列数随宽度 2–6 自适应、图标底块按 core 着色 + 扩展名徽标 + 名称、选中高亮、`ADD GAME` 格）、底部搜索栏（实时大小写不敏感过滤 name/extension/core_id，`/` 或网格底行 Down 聚焦、`Esc` 清空/退出、`Backspace`、Enter 启动首个结果）、状态行（选中项 name|ext|core 或操作结果）、空库引导（提示导入目录与 `ADD GAME` 扫描格）、搜索无结果态。
 - 交互：方向键/WASD 在 Tab、网格、搜索、设置间移动；点击 Tab/图块/搜索栏/设置行；点游戏立即 Launch（按条目绑定 core 启动，不经过“先选 core”）；`ADD GAME` 与设置页“RESCAN LIBRARY”重扫所有 directory 来源并刷新库；设置页含 Game scale 1x/2x/3x、Fullscreen、Rescan、Exit，下方列出导入目录与已发现 core。
 - `src/main.cpp`：库界面与玩法界面分离；`--core <id>` 无 `--content` 时直接打开对应 core Tab；core 自行 `SHUTDOWN`/停止/出错时返回游戏库并显示状态而不是退出应用；`F5` 在库内退出、在游戏中返回库；`SDL_StartTextInput` 启用搜索输入。
@@ -125,7 +125,7 @@
 
 ### T2.4 后台生命周期与性能（已完成）
 - `src/host/CoreThread.hpp/.cpp`：`FlushSramCommand` 增加一次性完成信号 `SyncSignal`，新增同步接口 `CoreThread::flush_sram_and_wait(timeout)`。命令 FIFO，因此它排在 `set_paused(true)` 之后：返回即代表暂停已生效（无在途 `retro_run()`）且标准 SAVE_RAM 已写入 `<save_dir>/<content>.srm`；原异步 `flush_sram()` 行为不变。
-- `src/host/StorageSync.hpp/.cpp`：`sync_directory_durable(dir)` 对 core 自管存档目录（`GET_SAVE_DIRECTORY` 返回值，如 SharpME 的 RMS 文件）递归逐文件 `fsync`（Windows `_commit`）并在 POSIX 上 fsync 目录；缺失目录视为成功、不抛异常。
+- `src/host/StorageSync.hpp/.cpp`：`sync_directory_durable(dir)` 对 core 自管存档目录（`GET_SAVE_DIRECTORY` 返回值，如 J2ME 的 RMS 文件）递归逐文件 `fsync`（Windows `_commit`）并在 POSIX 上 fsync 目录；缺失目录视为成功、不抛异常。
 - `src/main.cpp` 生命周期（按 SDL3 契约用 `SDL_AddEventWatch` 在事件入队时同步处理 `WILL/DID_ENTER_BACKGROUND`、`WILL/DID_ENTER_FOREGROUND`——Android 阻塞暂停时事件泵在入队后立刻阻塞，普通 `SDL_PollEvent` 在后台期间收不到这些事件，且 SDL 头文件明确要求用 event watch 处理）：
   - **进后台**：释放虚拟键/指针与物理键反馈 → `core.set_paused(true)` 停帧 → `flush_sram_and_wait(1500ms)` 同步回写 `.srm` → `sync_directory_durable(<save_dir>)` 落盘 core 自管存档 → 清空音频队列与 `SDL_AudioStream`（Android 由 SDL AAudio 后端暂停设备，桌面同时 `SDL_PauseAudioDevice`）→ 立即输出 `[lifecycle] background in_game=.. resume_on_foreground=.. sram=ok core_saves=ok`（直接写日志，不进 UI 队列，避免 Android 阻塞期间看不到）。
   - **回前台**：重算窗口布局（不重启 core 会话）→ 清空并恢复音频 → 仅当进后台前游戏在运行（未暂停、无菜单）才 `core.set_paused(false)`；`CoreThread` 恢复时把 `next_frame_` 重置为当前时刻，后台时长不会被补帧（不追帧）→ `[lifecycle] foreground resumed=..`。
@@ -135,7 +135,7 @@
 - 测试：新增 `test/lifecycle_core/lifecycle_core.c`（240×320@60fps、44100 Hz 音频、64B 标准 SAVE_RAM + 自管 `core_save.bin`、永不 SHUTDOWN）与 `test/background_lifecycle_test.cpp`（CTest `background_lifecycle`）：断言暂停期间 0 帧/0 音频、`flush_sram_and_wait` 及时返回且 `.srm` 与 core 自管存档帧号一致、`sync_directory_durable` 对嵌套/缺失目录成功、恢复后 150ms 窗口内仅 3–14 帧（不追帧）且首帧即时到达、无协议错误。Windows `scripts/regression.ps1` 19/19 全绿（`background_lifecycle` 连续 15 次重复运行通过）。
 - 真机实测（Xiaomi 24129PN74C / Android 17 / arm64-v8a，debug APK）：
   - lifecycle 测试 core：`[perf] fps=58.9–61.0 game=240x320 scale=5 window=1200x2670`（240×320 整数 5× 缩放 1200×1600，稳定 60 fps）；HOME 切后台 `[lifecycle] background in_game=1 resume_on_foreground=1 sram=ok core_saves=ok`，`.srm` 与 `core_save.bin` 同为第 222 帧（`de 00 4c 46`），后台 12 s 期间帧号不再变化、进程 CPU 0%；回前台 `resumed=1`，恢复后首个 1 s 窗口 58 帧（无补帧突发），后续 58.9–60.0 fps。
-  - 真实 `embed_mrp` + `tetris.mrp`：同样 240×320 scale=5 60 fps，切后台/回前台正常（MRP 无 SAVE_RAM，`sram=ok`），恢复首个 1 s 窗口 58 帧。
+  - 真实 `mrp` + `tetris.mrp`：同样 240×320 scale=5 60 fps，切后台/回前台正常（MRP 无 SAVE_RAM，`sram=ok`），恢复首个 1 s 窗口 58 帧。
   - 先按 F7 暂停再切后台：`resume_on_foreground=0`，回前台保持暂停（`frames=0 ... paused`），再按 F7 恢复 60 fps。
   - 音频：`[audio] driver=AAudio src=44100Hz s16/stereo dst=44100Hz SDL_AUDIO_S16LE/2ch low_latency=1`，SDL 日志 `Low latency audio enabled`。
   - 最终 debug APK（已移除临时测试 core）`.\gradlew.bat assembleDebug testDebugUnitTest` 通过，库界面冒烟正常且无 `[perf]` 噪音。
@@ -172,10 +172,10 @@
 - `src/main.cpp`：主循环 `VideoFrame frame;` 提到循环外复用，使 `pop_video()` 能把上一帧像素缓冲还给核心线程池。
 - `test/stream_core/stream_core.c` + `test/zero_alloc_core_thread_test.cpp` + CTest `core_thread_zero_per_frame_alloc`：测试可执行文件重载全局 `operator new/delete` 计数；预热 12 帧后测量 40 帧，分别覆盖 `audio_sample_batch` 与 `audio_sample` 单样本两条路径，实测 `core_thread_allocs=0`（两条路径均 0 次分配，视频/音频均持续投递）。
 - 回归脚本：`scripts/regression.ps1`（Windows：配置/构建/CTest，支持 `-NoSdl`/`-Reconfigure`/`-VcpkgRoot`）、`scripts/regression.sh`（Linux/POSIX：同上）、`scripts/regression-android.sh`（检查 SDK/NDK 与 `android/gradlew`，当前因 T2.1/T2.2 阻塞明确退出码 2，不伪造成功）。
-- 实测：Windows `scripts/regression.ps1` 16/16 全绿（含 embed_mrp/SharpME 真实 core 与 SDL3 测试）；WSL Debian `regression.sh --build-dir build-linux --no-sdl` 11/11 主机回归全绿（无 SDL3、真实 core 因 Windows 路径未启用）。
+- 实测：Windows `scripts/regression.ps1` 16/16 全绿（含 mrp/J2ME 真实 core 与 SDL3 测试）；WSL Debian `regression.sh --build-dir build-linux --no-sdl` 11/11 主机回归全绿（无 SDL3、真实 core 因 Windows 路径未启用）。
 
 ### T3.3 第二 core 零改动接入验证（已完成）
-- 除已有的 `dummy`/`embed_mrp`/SharpME 外，新增第三个独立测试 core `test/spec_core/spec_core.c`（C11，仅实现 `docs/architecture.md` 公共契约），宿主 `src/` 一行未改为本任务前提：
+- 除已有的 `dummy`/`mrp`/J2ME 外，新增第三个独立测试 core `test/spec_core/spec_core.c`（C11，仅实现 `docs/architecture.md` 公共契约），宿主 `src/` 一行未改为本任务前提：
   - 与已有 core 不同的契约组合：`need_fullpath=false`/`block_extract=false`（宿主读入内存提供 `data/size` + 真实 `path`）、`SET_CORE_OPTIONS_V2` + 运行时 `GET_VARIABLE_UPDATE`、`0RGB1555` 176×220@50Hz、44100Hz 且只用单样本 `audio_sample`（不调用 batch）、`SET_KEYBOARD_CALLBACK` + RetroPad + `RETRO_DEVICE_POINTER`、标准 SAVE_RAM（32B）与即时存档（16B）、运行时 `SET_SYSTEM_AV_INFO`（220×176@60Hz）、`GET_CAN_DUPE`、`GET_INPUT_DEVICE_CAPABILITIES`、`SET_MESSAGE` + `SHUTDOWN`、core 自管存档文件。
 - `test/spec_core_test.cpp` + CTest `third_core_zero_host_change`：把 core 动态库（连同其自带 `.info` 包）放进临时 `cores/` 目录，走真实 `discover_cores()` → `CoreThread::load_and_wait()` → 输入队列（键盘回调 down/up + RetroPad + Pointer）→ 帧/音频队列 → `SET_SYSTEM_AV_INFO`/几何通知 → 运行时改 v2 选项 → SHUTDOWN → 二次加载默认值不泄漏且 SAVE_RAM 恢复 → save_state/load_state/flush_sram → unload 全链路；断言无协议错误、`.srm` 回写、状态文件 16B、core 自管存档落在 per-game save dir。
 - 结论：新 core 只需按契约实现并作为 `*_libretro.dll/.so` + `.info` 放进 `cores/` 即可被宿主发现并完整运行，无需修改宿主代码。
@@ -192,18 +192,18 @@
 - `src/main.cpp`：SDL3 渲染层自绘半透明键盘覆盖层（不碰 core surface，golden hash 不受影响）；`F8` 显隐、`F9` 换预设、`F10` 换映射模式（均不转发给 core）；点击虚拟键时消费事件，不再下发给 core 的 Pointer。
 - `test/virtual_keypad_test.cpp`：校验 6 套布局全部按键在 `[0,1]`、互不重叠、中心命中正确、两种映射模式互斥。
 
-### T1.4 SharpME 接入（已完成）
+### T1.4 J2ME 接入（已完成）
 - `src/host/Environment.hpp/.cpp`：`begin_session()` 在 `set_environment()`/`retro_load_game()` 之前安装会话级 `core_options`（替换上一会话覆盖，避免跨游戏泄漏）；`SessionConfig` 增加 `core_options`，由 `CoreSession::start()` 传入。
-- 旧版 `SET_VARIABLES` 解析补全描述字段（`desc; value1|value2`），`options_need_reload()` 标记 v0 选项 core（SharpME 只在 `retro_load_game` 读选项、不轮询 `GET_VARIABLE_UPDATE`），菜单改选项后自动重载会话并保持暂停。
-- `src/main.cpp`：未保存 per-game 配置且 core 未注册 `SET_KEYBOARD_CALLBACK` 时，虚拟键盘默认映射切到 RetroPad（SharpME 默认 `sharpme_keyboard=disabled`），新会话在加载时拿到已保存选项。
-- `test/sharpme_test.cpp` + CTest `sharpme_core_integration`（存在 `<SharpMe>/out/libretro-build-release/src/shell/libretro/sharpme_libretro.dll` 与 `out/libretro-test.jar` 时启用）：验证 `need_fullpath`/`block_extract`、XRGB8888、240×320/60 fps/22050 Hz、8 项 `SET_VARIABLES` 描述/取值/默认、无键盘回调/无 SAVE_RAM/无即时存档、60 帧 hash `29202CFC`、`<save>/SharpME/<jar>_<hash>/BS001.rms` 与 `files/` 双层目录、`sharpme_fps=30`/`50` 在 `retro_load_game` 前生效且不泄漏。
-- `test/headless_run.cpp` 支持 `--option key=value`（可重复），用于手工对齐选项 hash（如 `sharpme_fps=30` 60 帧 hash `6B1D851F`、audio=44100）。
-- 实测 `fonetro.exe --cores-dir <built-sharpme-dir> --core sharpme --content ...jar --frames 10` 可加载、出帧、卸载。
+- 旧版 `SET_VARIABLES` 解析补全描述字段（`desc; value1|value2`），`options_need_reload()` 标记 v0 选项 core（J2ME 只在 `retro_load_game` 读选项、不轮询 `GET_VARIABLE_UPDATE`），菜单改选项后自动重载会话并保持暂停。
+- `src/main.cpp`：未保存 per-game 配置且 core 未注册 `SET_KEYBOARD_CALLBACK` 时，虚拟键盘默认映射切到 RetroPad（J2ME 默认 `j2me_keyboard=disabled`），新会话在加载时拿到已保存选项。
+- `test/j2me_test.cpp` + CTest `j2me_core_integration`（内置 `cores/j2me` 编出的 `j2me_libretro` + 通过 `-DFONETRO_J2ME_TEST_JAR=<jar>` 提供测试 `.jar` 时启用）：验证 `need_fullpath`/`block_extract`、XRGB8888、240×320/60 fps/22050 Hz、8 项 `SET_VARIABLES` 描述/取值/默认、无键盘回调/无 SAVE_RAM/无即时存档、60 帧 hash `29202CFC`、`<save>/J2ME/<jar>_<hash>/BS001.rms` 与 `files/` 双层目录、`j2me_fps=30`/`50` 在 `retro_load_game` 前生效且不泄漏。
+- `test/headless_run.cpp` 支持 `--option key=value`（可重复），用于手工对齐选项 hash（如 `j2me_fps=30` 60 帧 hash `6B1D851F`、audio=44100）。
+- 实测 `fonetro.exe --cores-dir <built-j2me-dir> --core j2me --content ...jar --frames 10` 可加载、出帧、卸载。
 
 ### T1.1 `.info` 解析与 core 发现（已完成）
 - `src/core/CoreInfo.hpp/.cpp`：`discover_cores()` 扫描 `*_libretro.dll`/`.so`（含 Android `lib*_libretro.so`）；`parse_info_file()` 解析 RetroArch `.info` 的展示/索引字段，不解析 core options；`supports_extension()` 在 `.info` 未声明扩展时返回 true，交由已加载 core 的 `retro_get_system_info().valid_extensions` 决定。
 - `src/main.cpp`：新增 `--cores-dir`、`--list-cores`，`--core` 支持 core id 或路径。
-- `test/core_info_test.cpp`：CTest 验证 `.info` 解析、无 `.info` 回退、id 提取与真实 `embed_mrp` 的 `valid_extensions`。
+- `test/core_info_test.cpp`：CTest 验证 `.info` 解析、无 `.info` 回退、id 提取与真实 `mrp` 的 `valid_extensions`。
 
 ### T0.5 dummy core + 无头协议回归
 - `test/dummy_core/dummy_core.c`：C11 最小 libretro core；验证并断言宿主时序；注册 core options（v2 与 legacy 分支）、产出稳定视频帧与音频、在若干帧后触发 `SHUTDOWN`。

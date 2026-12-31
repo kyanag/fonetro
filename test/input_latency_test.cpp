@@ -37,7 +37,7 @@ int main(int argc, char **argv)
 {
    const std::filesystem::path dummy_core =
        argc > 1 ? argv[1]
-                : std::filesystem::path("F:/projects/Fonetro/build/cores/dummy_libretro.dll");
+                : std::filesystem::path("cores/dummy_libretro.dll");
 
    std::mutex mutex;
    std::condition_variable cv;

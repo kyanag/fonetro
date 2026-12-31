@@ -24,9 +24,10 @@ android {
         externalNativeBuild {
             cmake {
                 arguments '-DFONETRO_ENABLE_SDL3=ON', '-DANDROID_STL=c++_shared'
-                // Only the host library is built by this project; external cores
-                // are supplied as prebuilt lib*_libretro.so in jniLibs/arm64-v8a.
-                targets 'fonetro'
+                // Host + bundled cores are independent CMake targets: the host
+                // (fonetro) never links them; all land in jniLibs/arm64-v8a/.
+                // Additional third-party cores can still be dropped into jniLibs/.
+                targets 'fonetro', 'mrp_libretro', 'j2me_libretro'
             }
         }
     }

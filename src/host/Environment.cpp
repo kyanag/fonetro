@@ -100,7 +100,7 @@ void HostEnvironment::begin_session(HostPaths paths,
    keyboard_callback_ = {};
    log_callback_ = {};
    // Session options are installed before set_environment()/retro_load_game()
-   // so cores that read options only during load (e.g. SharpME) see them, and
+   // so cores that read options only during load (e.g. J2ME) see them, and
    // options from a previous game never leak into this session.
    overrides_ = std::move(overrides);
 }
@@ -364,7 +364,7 @@ bool HostEnvironment::handle(unsigned cmd, void *data)
       shutdown_requested_ = true;
       return true;
 
-   // Core options v0 (legacy, used by SharpME).
+   // Core options v0 (legacy, used by J2ME).
    case RETRO_ENVIRONMENT_SET_VARIABLES:
       register_v0_options(static_cast<const struct retro_variable *>(data));
       return true;

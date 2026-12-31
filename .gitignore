@@ -39,11 +39,9 @@ compile_commands.json
 .ninja_deps
 .ninja_log
 
-# Keep bundled / vendored binaries and Android prebuilt libs
-!/cores/bundled/**/*.dll
-!/cores/bundled/**/*.so
-!/android/app/src/main/jniLibs/**/*.so
+# Keep vendored Android prebuilt libs (SDL3 AAR) and optional third-party cores
 !/android/app/libs/*.aar
+!/android/app/src/main/jniLibs/**/*.so
 
 # Test / runtime data
 /data/

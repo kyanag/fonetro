@@ -1,16 +1,16 @@
 # One-key build & run for Fonetro (Windows / PowerShell).
 # Usage:
-#   .\run.ps1                 # build, seed embed_mrp system assets, launch tetris.mrp
-#   .\run.ps1 -Frames 10      # auto-exit after 10 frames (clean regression run)
+#   $env:FONETRO_MRP_CONTENT = 'C:\games\tetris.mrp'
+#   .\run.ps1                 # build, launch a fixed MRP content
 #   .\run.ps1 -Library        # launch the game library instead of a fixed content
 #   .\run.ps1 -ListCores      # list discovered cores
 #   .\run.ps1 -Scale 3        # integer game scale (default 2)
 #   .\run.ps1 -InputProbe     # generic T9/keyboard input probe (runs until window closes)
+# The bundled MRP/J2ME cores are built from source into build\cores; runtime
+# assets under assets\mrp are seeded by the frontend on startup.
 param(
-    [string]$CoresDir   = $(if ($env:EMBED_MRP_ROOT) { Join-Path $env:EMBED_MRP_ROOT 'build\libretro' } else { 'F:\projects\embed_mrp\build\libretro' }),
-    [string]$Core       = 'embed_mrp',
-    [string]$Content    = $(if ($env:EMBED_MRP_ROOT) { Join-Path $env:EMBED_MRP_ROOT 'ref\vmrp_win32\vmrp_win32_20220102\mythroad\tetris.mrp' } else { 'F:\projects\embed_mrp\ref\vmrp_win32\vmrp_win32_20220102\mythroad\tetris.mrp' }),
-    [string]$EmbedMrpRef = $(if ($env:EMBED_MRP_ROOT) { Join-Path $env:EMBED_MRP_ROOT 'ref\vmrp_win32\vmrp_win32_20220102' } else { 'F:\projects\embed_mrp\ref\vmrp_win32\vmrp_win32_20220102' }),
+    [string]$Core       = 'mrp',
+    [string]$Content    = $env:FONETRO_MRP_CONTENT,
     [string]$Data       = '',
     [string]$ContentDir = '',
     [int]$Frames        = 0,
@@ -50,6 +50,8 @@ if (-not (Test-Path $exe)) {
     throw "Frontend executable not found: $exe (SDL3 not available?)"
 }
 
+$coresDir = Join-Path $root 'build\cores'
+
 # Generic T9 + keyboard input probe mode: interactively verify what the host
 # sends to a core, independent of any real game logic.
 if ($InputProbe) {
@@ -57,30 +59,18 @@ if ($InputProbe) {
     if (-not (Test-Path $probeContent)) {
         Set-Content -Path $probeContent -Value 'input probe content' -NoNewline
     }
-    $CoresDir = Join-Path $root 'build\cores'
     $Core = 'input_probe'
     $Content = $probeContent
 }
 
-# embed_mrp expects seed assets under <data>/system/embed_mrp/.
-$sysDir = Join-Path $Data 'system\embed_mrp'
-$fontDst = Join-Path $sysDir 'mythroad\system\gb16.uc2'
-$cfuncDst = Join-Path $sysDir 'cfunction.ext'
-if ($Core -eq 'embed_mrp' -and (Test-Path $EmbedMrpRef)) {
-    New-Item -ItemType Directory -Force (Split-Path $fontDst) | Out-Null
-    if (-not (Test-Path $cfuncDst)) {
-        Copy-Item (Join-Path $EmbedMrpRef 'cfunction.ext') $cfuncDst
-    }
-    if (-not (Test-Path $fontDst)) {
-        Copy-Item (Join-Path $EmbedMrpRef 'mythroad\system\gb16.uc2') $fontDst
-    }
-}
-
-$runArgs = @('--cores-dir', $CoresDir, '--data', $Data, '--scale', "$Scale")
+$runArgs = @('--cores-dir', $coresDir, '--data', $Data, '--scale', "$Scale")
 if ($ListCores) {
     $runArgs += '--list-cores'
 } else {
     if (-not $Library) {
+        if (-not $Content) {
+            throw "No content given. Pass -Content <file.mrp> or set FONETRO_MRP_CONTENT."
+        }
         $runArgs += @('--core', $Core, '--content', $Content)
     }
     if ($ContentDir) {

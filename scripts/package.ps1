@@ -195,9 +195,10 @@ $notice = @(
     '- Dear ImGui 1.92.8 (MIT) - third_party/imgui/LICENSE.txt',
     '- Noto Sans SC / NotoSansSC-VF.ttf (SIL OFL 1.1) - assets/fonts/README.md',
     '- SDL3 / SDL3_image (zlib license) - https://www.libsdl.org/',
-    '- embed_mrp libretro core (GPL-3.0) - extracted to cores/ with LICENSE.embed_mrp.txt;',
+    '- mrp libretro core (GPL-3.0) - built from cores/mrp and placed in cores/mrp_libretro.dll with LICENSE.mrp.txt;',
     '  runtime assets cfunction.ext/gb16.uc2 come from the MRP reference runtime and are',
-    '  seeded to <data>/system/embed_mrp/ on startup.'
+    '  seeded to <data>/system/mrp/ on startup.',
+    '- j2me libretro core (MIT) - built from cores/j2me and placed in cores/j2me_libretro.dll with LICENSE.j2me.txt.'
 ) -join "`n"
 [System.IO.File]::WriteAllText((Join-Path $stage 'THIRD_PARTY_NOTICES.md'), $notice + "`n", [Text.UTF8Encoding]::new($false))
 
@@ -205,19 +206,16 @@ New-Item -ItemType Directory -Force (Join-Path $stage 'cores') | Out-Null
 $coresNote = @(
     'Drop additional libretro v1 cores here as *_libretro.dll (with optional *.info).',
     'Fonetro discovers cores from this directory at startup (--cores-dir to override).',
-    'A bundled MRP core (embed_mrp_libretro.dll) ships with this package.'
+    'Bundled cores (built from source): mrp_libretro.dll (GPL-3.0) and j2me_libretro.dll (MIT).'
 ) -join "`n"
 [System.IO.File]::WriteAllText((Join-Path $stage 'cores/README.txt'), $coresNote + "`n", [Text.UTF8Encoding]::new($false))
 
-# Bundled real cores (at least MRP for testing-stage releases). Kept in-repo
-# under cores/bundled/win64 so packaging stays reproducible without relying on
-# an external build directory.
-$bundledCoreDir = Join-Path $root 'cores/bundled/win64'
-if (-not (Test-Path (Join-Path $bundledCoreDir 'embed_mrp_libretro.dll'))) {
-    throw "Bundled core missing: $bundledCoreDir/embed_mrp_libretro.dll"
-}
-foreach ($coreFile in Get-ChildItem -LiteralPath $bundledCoreDir -File) {
-    Copy-Item -LiteralPath $coreFile.FullName -Destination (Join-Path $stage "cores/$($coreFile.Name)") -Force
+# Bundled first-party cores are installed by `cmake --install` from the
+# in-repo cores/mrp and cores/j2me targets; just verify they made it in.
+foreach ($coreName in @('mrp_libretro.dll', 'j2me_libretro.dll')) {
+    if (-not (Test-Path (Join-Path $stage "cores/$coreName"))) {
+        throw "Bundled core missing from stage: cores/$coreName"
+    }
 }
 
 if (-not $SkipSmoke) {

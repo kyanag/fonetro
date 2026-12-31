@@ -113,22 +113,25 @@ cat > "$STAGE/THIRD_PARTY_NOTICES.md" <<'EOF'
 - Dear ImGui 1.92.8 (MIT) - third_party/imgui/LICENSE.txt
 - Noto Sans SC / NotoSansSC-VF.ttf (SIL OFL 1.1) - assets/fonts/README.md
 - SDL3 / SDL3_image (zlib license) - https://www.libsdl.org/
-- embed_mrp libretro core (GPL-3.0, when bundled under cores/)
+- mrp libretro core (GPL-3.0) - built from cores/mrp, installed to cores/ with LICENSE.mrp.txt
+- j2me libretro core (MIT) - built from cores/j2me, installed to cores/ with LICENSE.j2me.txt
 EOF
 
 mkdir -p "$STAGE/cores"
 cat > "$STAGE/cores/README.txt" <<'EOF'
 Drop additional libretro v1 cores here as *_libretro.so (with optional *.info).
 Fonetro discovers cores from this directory at startup (--cores-dir to override).
+Bundled cores (built from source): mrp_libretro.so (GPL-3.0) and j2me_libretro.so (MIT).
 EOF
 
-# Optional bundled core for Linux when cores/bundled/linux-$ARCH is populated.
-BUNDLED_CORE_DIR="$ROOT/cores/bundled/linux-$ARCH"
-if [ -d "$BUNDLED_CORE_DIR" ]; then
-    for f in "$BUNDLED_CORE_DIR"/*; do
-        [ -f "$f" ] && cp "$f" "$STAGE/cores/"
-    done
-fi
+# Bundled first-party cores are installed by `cmake --install` from the
+# in-repo cores/mrp and cores/j2me targets; just verify they made it in.
+for core_name in mrp_libretro.so j2me_libretro.so; do
+    if [ ! -f "$STAGE/cores/$core_name" ]; then
+        echo "Bundled core missing from stage: cores/$core_name" >&2
+        exit 1
+    fi
+done
 
 cat > "$STAGE/fonetro.sh" <<'EOF'
 #!/usr/bin/env sh

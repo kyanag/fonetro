@@ -4,7 +4,7 @@
  * A long-running core with both save models of docs/architecture.md §4.6:
  * - standard in-memory SAVE_RAM (64 bytes; frame counter + "LF" magic)
  * - core-managed save file (written and closed by the core itself into the
- *   directory returned by GET_SAVE_DIRECTORY, like SharpME's RMS files)
+ *   directory returned by GET_SAVE_DIRECTORY, like J2ME's RMS files)
  * It renders 240x320 XRGB8888 @ 60 fps, emits 44100 Hz stereo audio through
  * audio_sample_batch and never requests SHUTDOWN, so the host can background
  * it, verify saves are on disk and check that resuming does not catch up.
@@ -107,7 +107,7 @@ RETRO_API void retro_get_system_av_info(struct retro_system_av_info *info)
 }
 
 /* Core-managed save: the core writes and closes the file itself (fopen/fclose)
- * into the host-provided save directory, mirroring SharpME's RMS writes. */
+ * into the host-provided save directory, mirroring J2ME's RMS writes. */
 static void write_core_save(void)
 {
    if (g_save_dir[0] == '\0') {

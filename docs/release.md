@@ -13,7 +13,7 @@
 | Dear ImGui | **1.92.8**，源码内置 `third_party/imgui`（MIT） | 随项目源码编译，不依赖外部 imgui，避免 ABI 不一致 |
 | 中文字体 | `assets/fonts/NotoSansSC-VF.ttf`（OFL-1.1） | 随包分发；亦可由 `data/fonts` 或 `--font` 覆盖 |
 
-测试阶段发布包至少捆绑一个可用真实 core：目前 **MRP（`embed_mrp`）** 随 Windows 包（`cores/bundled/win64/`）和 Android APK（`jniLibs/arm64-v8a/libembed_mrp_libretro.so`）分发，运行时资源 `cfunction.ext` / `gb16.uc2` 放在 `assets/embed_mrp/` 并在启动时自动释放到 `<data>/system/embed_mrp/`。最终发行版要求同时自带 MRP 与 J2ME（`sharpme`）；`sharpme` 的打包与 Linux 版 MRP core 待补。用户仍可向 `cores/` 放入额外的 `*_libretro.dll/.so`（及可选 `.info`）。
+发布包同时捆绑从源码构建的 **MRP（`mrp_libretro`，GPL-3.0）** 与 **J2ME（`j2me_libretro`，MIT）** core：桌面由 `cmake --install` 从 `cores/mrp`、`cores/j2me` 目标安装到 `cores/`（附 `mrp_libretro.info`、`j2me_libretro.info`、`LICENSE.mrp.txt`、`LICENSE.j2me.txt`）；Android APK 通过同一 CMake 工程由 NDK 编出 `libmrp_libretro.so`、`libj2me_libretro.so` 并打包。MRP 运行时资源 `cfunction.ext` / `gb16.uc2` 放在 `assets/mrp/` 并在启动时自动释放到 `<data>/system/mrp/`。用户仍可向 `cores/` 放入额外的 `*_libretro.dll/.so`（及可选 `.info`）。
 
 ## 2. 可复现性约定
 
@@ -71,15 +71,15 @@ fonetro-<version>-<platform>/
   assets/fonts/          # NotoSansSC-VF.ttf + 说明
   assets/covers/         # 封面命名约定
   docs/                  # README.md、architecture.md、tasks.md、release.md
-  cores/                 # 已捆绑 embed_mrp_libretro.dll/.info（+ 可放额外 core）
-  assets/embed_mrp/      # MRP 运行时资源（启动时释放到 data/system/embed_mrp/）
+  cores/                 # 已捆绑 mrp_libretro.dll/.info（+ 可放额外 core）
+  assets/mrp/      # MRP 运行时资源（启动时释放到 data/system/mrp/）
   BUILD_INFO.txt         # 版本、平台、构建类型、特性
-  THIRD_PARTY_NOTICES.md # ImGui (MIT) / Noto Sans SC (OFL-1.1) / SDL3 (zlib) / embed_mrp (GPL-3.0)
+  THIRD_PARTY_NOTICES.md # ImGui (MIT) / Noto Sans SC (OFL-1.1) / SDL3 (zlib) / mrp (GPL-3.0)
 ```
 
 验证步骤：
 
-1. `ctest --test-dir <build> --output-on-failure`：Windows/Linux 19/19 通过。
+1. `ctest --test-dir <build> --output-on-failure`：Windows/Linux 默认 16/16 通过；用 `-DFONETRO_MRP_TEST_CONTENT=<tetris.mrp>` 与 `-DFONETRO_J2ME_TEST_JAR=<test.jar>` 提供外部测试 content 后 19/19 通过。
 2. 在解压目录运行 `fonetro --frames 2 --cores-dir cores --data <临时目录>`：正常初始化 ImGui/字体并退出（打包脚本内置该冒烟检查）。
 3. 可复现性验证：连续打包两次，`Get-FileHash` / `sha256sum` 对比归档一致；或用 `sha256sum -c SHA256SUMS.txt` 校验发布文件。
 

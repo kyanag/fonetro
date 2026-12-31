@@ -45,7 +45,7 @@ public:
    // Frontend-side option changes; sets the flag observed by GET_VARIABLE_UPDATE.
    void set_option(const std::string &key, const std::string &value);
    std::string get_option(const std::string &key) const;
-   // Legacy SET_VARIABLES (v0) cores such as SharpME read options only during
+   // Legacy SET_VARIABLES (v0) cores such as J2ME read options only during
    // retro_load_game() and never poll GET_VARIABLE_UPDATE, so option changes
    // take effect only after reloading the session.
    bool options_need_reload() const;

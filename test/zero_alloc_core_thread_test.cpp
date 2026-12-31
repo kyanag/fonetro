@@ -179,7 +179,7 @@ int main(int argc, char **argv)
    check(batch.allocations == 0,
          "zero heap allocations on core thread per frame (audio_sample_batch path)");
 
-   // Reload with the single-sample audio callback path (SharpME/spec style).
+   // Reload with the single-sample audio callback path (J2ME/spec style).
    SessionConfig single_config = config;
    single_config.core_options["stream_audio"] = "single";
    if (!core.load_and_wait(single_config, started, error)) {

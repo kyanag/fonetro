@@ -1,5 +1,5 @@
 // Regression: one physical key press must not be injected through both the
-// keyboard callback and RetroPad (embed_mrp tetris menu moved two rows).
+// keyboard callback and RetroPad (mrp tetris menu moved two rows).
 #include "host/CoreThread.hpp"
 #include "host/Environment.hpp"
 #include "input/KeyboardMap.hpp"
@@ -72,7 +72,7 @@ int main(int argc, char **argv)
 {
    const std::filesystem::path probe_core =
        argc > 1 ? argv[1]
-                : std::filesystem::path("F:/projects/Fonetro/build/cores/input_probe_libretro.dll");
+                : std::filesystem::path("cores/input_probe_libretro.dll");
    const auto temp = std::filesystem::temp_directory_path() / "fonetro_physical_input_test";
    std::error_code ec;
    std::filesystem::create_directories(temp, ec);

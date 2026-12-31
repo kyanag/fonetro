@@ -123,10 +123,10 @@ int main()
    TempDir tmp;
    const fs::path covers = tmp.path / "covers";
    const fs::path games_dir = tmp.path / "games";
-   fs::create_directories(covers / "embed_mrp");
+   fs::create_directories(covers / "mrp");
    fs::create_directories(games_dir);
 
-   GameEntry tetris = make_game("h1", "俄罗斯方块", "mrp", "embed_mrp");
+   GameEntry tetris = make_game("h1", "俄罗斯方块", "mrp", "mrp");
    tetris.path = to_utf8(games_dir / "俄罗斯方块.mrp");
    touch(games_dir / "俄罗斯方块.mrp");
    CoverResolver resolver(covers);
@@ -141,9 +141,9 @@ int main()
    found = resolver.resolve(tetris);
    check(found.has_value() && *found == covers / "俄罗斯方块.jpg",
          "display-name cover in covers dir beats sibling");
-   touch(covers / "embed_mrp" / "h1.jpg");
+   touch(covers / "mrp" / "h1.jpg");
    found = resolver.resolve(tetris);
-   check(found.has_value() && *found == covers / "embed_mrp" / "h1.jpg",
+   check(found.has_value() && *found == covers / "mrp" / "h1.jpg",
          "core/hash cover beats display-name cover");
    touch(covers / "h1.png");
    found = resolver.resolve(tetris);
@@ -163,13 +163,13 @@ int main()
    found = resolver.resolve(tetris);
    check(found.has_value() && *found == tmp.path / "explicit.png", "direct icon path wins");
 
-   GameEntry snake = make_game("h2", "贪吃蛇", "jar", "sharpme");
+   GameEntry snake = make_game("h2", "贪吃蛇", "jar", "j2me");
    snake.path = to_utf8(tmp.path / "elsewhere" / "贪吃蛇.jar");
    touch(covers / "贪吃蛇.png");
    found = resolver.resolve(snake);
    check(found.has_value() && *found == covers / "贪吃蛇.png", "Chinese name cover resolves");
 
-   GameEntry hostile = make_game("h3", "../escape", "jar", "sharpme");
+   GameEntry hostile = make_game("h3", "../escape", "jar", "j2me");
    hostile.path = to_utf8(tmp.path / "missing" / "x.jar");
    touch(tmp.path / "escape.png");
    check(!resolver.resolve(hostile).has_value(), "path-like name does not escape covers dir");
@@ -266,13 +266,13 @@ int main()
 
       // --- LibraryUi render with Chinese names + real cover ----------------
       std::vector<GameEntry> library;
-      GameEntry covered = make_game("h1", "俄罗斯方块", "mrp", "embed_mrp");
+      GameEntry covered = make_game("h1", "俄罗斯方块", "mrp", "mrp");
       covered.icon = "cover:tetris";
       library.push_back(covered);
-      library.push_back(make_game("h2", "贪吃蛇", "mrp", "embed_mrp"));
+      library.push_back(make_game("h2", "贪吃蛇", "mrp", "mrp"));
       CoreInfo mrp;
-      mrp.id = "embed_mrp";
-      mrp.display_name = "Embed MRP";
+      mrp.id = "mrp";
+      mrp.display_name = "MRP";
       mrp.supported_extensions = "mrp";
       LibraryUi ui;
       ui.open({mrp}, library);
