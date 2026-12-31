@@ -1,0 +1,6 @@
+display_name = "Embed MRP"
+authors = "embed_mrp"
+supported_extensions = "mrp"
+corename = "Embed MRP"
+systemname = "MRP"
+license = "GPLv3"

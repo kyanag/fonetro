@@ -1,0 +1,79 @@
+plugins {
+    id 'com.android.application'
+    id 'org.jetbrains.kotlin.android'
+}
+
+android {
+    namespace 'com.fonetro.app'
+    compileSdk 36
+    ndkVersion '28.2.13676358'
+
+    defaultConfig {
+        applicationId 'com.fonetro.app'
+        // Android 11 (API 30) is the minimum supported OS version.
+        // Android 10+ W^X: cores must be bundled in APK jniLibs and loaded from
+        // the read-only nativeLibraryDir, never dlopen'ed from a writable dir.
+        minSdk 30
+        targetSdk 36
+        versionCode 1
+        versionName '0.1'
+
+        ndk {
+            abiFilters 'arm64-v8a'
+        }
+        externalNativeBuild {
+            cmake {
+                arguments '-DFONETRO_ENABLE_SDL3=ON', '-DANDROID_STL=c++_shared'
+                // Only the host library is built by this project; external cores
+                // are supplied as prebuilt lib*_libretro.so in jniLibs/arm64-v8a.
+                targets 'fonetro'
+            }
+        }
+    }
+
+    buildFeatures {
+        prefab true
+    }
+
+    externalNativeBuild {
+        cmake {
+            path file('../../CMakeLists.txt')
+            version '3.22.1'
+        }
+    }
+
+    sourceSets {
+        main {
+            jniLibs.srcDirs = ['src/main/jniLibs']
+        }
+    }
+
+    packagingOptions {
+        jniLibs {
+            // Android 11+ W^X: cores are shipped in APK and extracted by the
+            // system to the read-only nativeLibraryDir, where the host scans
+            // lib*_libretro.so (no dlopen from writable app-private storage).
+            useLegacyPackaging = true
+        }
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+    kotlinOptions {
+        jvmTarget = '17'
+    }
+}
+
+dependencies {
+    // Official SDL3 Android AAR 3.4.22: org.libsdl.app.SDLActivity + prefab SDL3::SDL3.
+    implementation files('libs/SDL3-3.4.22.aar')
+    testImplementation 'junit:junit:4.13.2'
+}

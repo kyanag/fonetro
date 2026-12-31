@@ -1,0 +1,32 @@
+* text=auto
+
+# Shell scripts must stay LF
+*.sh text eol=lf
+gradlew text eol=lf
+
+# Windows scripts
+*.bat text eol=crlf
+*.cmd text eol=crlf
+*.ps1 text eol=crlf
+
+# Binary assets
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.bmp binary
+*.webp binary
+*.ttf binary
+*.otf binary
+*.uc1 binary
+*.uc2 binary
+*.ext binary
+*.dll binary
+*.so binary
+*.a binary
+*.lib binary
+*.aar binary
+*.jar binary
+*.zip binary
+*.gz binary
+*.srm binary
+*.state binary
